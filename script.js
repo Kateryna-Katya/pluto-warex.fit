@@ -1,147 +1,164 @@
-import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js';
-
 document.addEventListener('DOMContentLoaded', () => {
-    
-    // --- 1. Инициализация иконок ---
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    /**
+     * 1. ГЕНЕРАЦИЯ ЦИФРОВЫХ ИЗОБРАЖЕНИЙ (Вместо пустых плейсхолдеров)
+     */
+    const generateAbstractImage = (imgElement) => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 800;
+        canvas.height = 1000;
 
-    // --- 2. Мобильное меню («Бургер») ---
-    const burger = document.querySelector('.burger');
-    const mobileMenu = document.querySelector('.mobile-menu');
-    const closeMenu = document.querySelector('.mobile-menu__close');
-    const menuLinks = document.querySelectorAll('.mobile-menu__link');
+        // Фон - глубокий градиент
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0, '#121212');
+        grad.addColorStop(1, '#1a1a1a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const toggleMenu = () => mobileMenu.classList.toggle('mobile-menu--active');
+        // Рисуем технологичные линии/сетку
+        ctx.strokeStyle = 'rgba(110, 142, 251, 0.2)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < canvas.width; i += 40) {
+            ctx.beginPath();
+            ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height);
+            ctx.stroke();
+        }
 
-    burger?.addEventListener('click', toggleMenu);
-    closeMenu?.addEventListener('click', toggleMenu);
-    menuLinks.forEach(link => link.addEventListener('click', toggleMenu));
+        // Рисуем абстрактные геометрические фигуры (голограммы)
+        for (let i = 0; i < 5; i++) {
+            ctx.beginPath();
+            ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * 150, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(110, 142, 251, ${Math.random() * 0.15})`;
+            ctx.fill();
+        }
 
-    // --- 3. Header Scroll Effect ---
-    const header = document.querySelector('.header');
-    window.addEventListener('scroll', () => {
-        header?.classList.toggle('header--scrolled', window.scrollY > 50);
+        // Добавляем текстовый элемент в стиле газеты
+        ctx.font = 'bold 40px serif';
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        ctx.fillText('PLUTO WAREX FIT', 50, canvas.height - 50);
+
+        imgElement.src = canvas.toDataURL();
+    };
+
+    // Запускаем генерацию для всех плейсхолдеров
+    document.querySelectorAll('img[src="img/placeholder.png"]').forEach(img => {
+        generateAbstractImage(img);
     });
 
-    // --- 4. Three.js Hero Scene ---
-    const initHeroScene = () => {
-        const container = document.getElementById('hero-canvas');
-        if (!container) return;
+    /**
+     * 2. ИНИЦИАЛИЗАЦИЯ БИБЛИОТЕК (Lucide & AOS)
+     */
+    if (window.lucide) lucide.createIcons();
+    if (window.AOS) AOS.init({ duration: 1000, once: true, offset: 50 });
 
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
-        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        container.appendChild(renderer.domElement);
+    /**
+     * 3. МОБИЛЬНОЕ МЕНЮ (Бургер)
+     */
+    const burger = document.querySelector('.burger');
+    const mobileMenu = document.querySelector('.mobile-menu');
+    const menuLinks = document.querySelectorAll('.mobile-menu__link');
 
-        const geometry = new THREE.BufferGeometry();
-        const vertices = [];
-        for (let i = 0; i < 4000; i++) {
-            vertices.push(THREE.MathUtils.randFloatSpread(2000), THREE.MathUtils.randFloatSpread(2000), THREE.MathUtils.randFloatSpread(2000));
-        }
-        geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-        const points = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0x635BFF, size: 2, transparent: true, opacity: 0.6 }));
-        scene.add(points);
-        camera.position.z = 1000;
-
-        let mouseX = 0, mouseY = 0;
-        document.addEventListener('mousemove', (e) => {
-            mouseX = (e.clientX - window.innerWidth / 2) / 150;
-            mouseY = (e.clientY - window.innerHeight / 2) / 150;
+    if (burger) {
+        burger.addEventListener('click', () => {
+            burger.classList.toggle('burger--active');
+            mobileMenu.classList.toggle('mobile-menu--active');
+            document.body.style.overflow = mobileMenu.classList.contains('mobile-menu--active') ? 'hidden' : '';
         });
+    }
 
-        const animate = () => {
-            requestAnimationFrame(animate);
-            points.rotation.x += 0.0005; points.rotation.y += 0.0005;
-            camera.position.x += (mouseX - camera.position.x) * 0.05;
-            camera.position.y += (-mouseY - camera.position.y) * 0.05;
-            camera.lookAt(scene.position);
-            renderer.render(scene, camera);
-        };
-        animate();
-    };
-
-    // --- 5. Image Morphing (Strategies) ---
-    const initStrategyMorph = () => {
-        const items = document.querySelectorAll('.strategy-item');
-        const morphImg = document.querySelector('.morph-img');
-        const shapes = {
-            circle: 'circle(45% at 50% 50%)',
-            polygon: 'polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%)',
-            blob: 'polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)'
-        };
-        items.forEach(item => {
-            item.addEventListener('mouseenter', () => {
-                items.forEach(i => i.classList.remove('active'));
-                item.classList.add('active');
-                if(morphImg) morphImg.style.clipPath = shapes[item.dataset.shape] || shapes.circle;
-            });
+    menuLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            burger.classList.remove('burger--active');
+            mobileMenu.classList.remove('mobile-menu--active');
+            document.body.style.overflow = '';
         });
-    };
+    });
 
-    // --- 6. Контактная форма + Валидация телефона + Капча ---
-    const initContactForm = () => {
-        const form = document.getElementById('ajax-form');
-        const phoneInput = document.getElementById('phone');
-        const questionEl = document.getElementById('captcha-question');
-        const messageEl = document.getElementById('form-message');
+    /**
+     * 4. HERO: ЭФФЕКТ ПЕЧАТИ (TypeIt)
+     */
+    const heroTitle = document.querySelector("#hero-title");
+    if (heroTitle && window.TypeIt) {
+        new TypeIt("#hero-title", {
+            speed: 60,
+            startDelay: 800,
+            waitUntilVisible: true,
+        })
+        .type("Инновационная технология")
+        .break()
+        .type("<span style='color: #6e8efb'>нового поколения.</span>")
+        .go();
+    }
 
-        if (!form) return;
-
-        // Валидация телефона (только цифры и +)
-        phoneInput?.addEventListener('input', (e) => {
-            e.target.value = e.target.value.replace(/[^\d+]/g, '');
+    /**
+     * 5. ANIME.JS: МОРФИНГ КОНТУРОВ (Hero & Vision)
+     */
+    if (window.anime) {
+        anime({
+            targets: '.blob-svg path, #morph-path path, #morphing-path',
+            d: [
+                { value: 'M44.7,-76.4C58.2,-69.2,70.1,-59,79.1,-46.1C88.1,-33.2,94.2,-17.6,93.4,-2.2C92.6,13.1,84.9,28.2,75.4,42.4C65.9,56.6,54.5,69.9,40.4,77.1C26.3,84.3,9.5,85.4,-7.1,83.8C-23.7,82.2,-40.1,77.9,-54.2,69.7C-68.3,61.5,-80.1,49.4,-86.3,34.9Z' },
+                { value: 'M41.5,-72.2C53.4,-65.7,62.5,-53.4,69.5,-40.3C76.5,-27.2,81.4,-13.6,81.8,0.2C82.2,14.1,78.1,28.2,70.1,40.1C62,52,50.1,61.7,36.9,69.1C23.7,76.5,9.4,81.6,-5.6,81.2C-20.6,80.8,-36.2,74.9,-49.4,65.8C-62.6,56.7,-73.4,44.5,-79.3,30.3C-85.1,16.2,-85.9,0.1,-82.7,-14.8C-79.6,-29.6,-72.4,-43.3,-61.4,-53.2C-50.4,-63,-35.5,-69,-21.5,-73.4C-7.4,-77.8,5.7,-80.6,20.3,-78.7C34.8,-76.9,41.5,-72.2Z' }
+            ],
+            easing: 'easeInOutSine',
+            duration: 5000,
+            loop: true,
+            direction: 'alternate'
         });
+    }
 
-        // Генерация капчи
-        let n1 = Math.floor(Math.random() * 10), n2 = Math.floor(Math.random() * 10);
-        if(questionEl) questionEl.textContent = `${n1} + ${n2}`;
+    /**
+     * 6. COOKIE POPUP
+     */
+    const cookiePopup = document.getElementById('cookie-popup');
+    const cookieBtn = document.getElementById('cookie-accept');
 
-        form.addEventListener('submit', async (e) => {
+    if (cookiePopup && !localStorage.getItem('pluto_cookies_accepted')) {
+        setTimeout(() => {
+            cookiePopup.classList.add('cookie-popup--show');
+        }, 3000);
+    }
+
+    if (cookieBtn) {
+        cookieBtn.addEventListener('click', () => {
+            localStorage.setItem('pluto_cookies_accepted', 'true');
+            cookiePopup.classList.remove('cookie-popup--show');
+        });
+    }
+
+    /**
+     * 7. ФОРМА ОБРАТНОЙ СВЯЗИ + МА Т. КАПЧА
+     */
+    const feedbackForm = document.getElementById('feedback-form');
+    const captchaLabel = document.getElementById('captcha-question');
+    const n1 = Math.floor(Math.random() * 10) + 1;
+    const n2 = Math.floor(Math.random() * 10) + 1;
+    const sum = n1 + n2;
+
+    if (captchaLabel) captchaLabel.textContent = `${n1} + ${n2} =`;
+
+    if (feedbackForm) {
+        feedbackForm.addEventListener('submit', function(e) {
             e.preventDefault();
-            const answer = parseInt(document.getElementById('captcha-answer').value);
-            if (answer !== (n1 + n2)) {
-                messageEl.textContent = "Ошибка капчи!";
-                messageEl.className = "form-message error";
+            const userAns = parseInt(document.getElementById('captcha-answer').value);
+            const status = document.getElementById('form-status');
+
+            if (userAns !== sum) {
+                status.textContent = "Неверная капча. Попробуйте снова.";
+                status.className = "form__status error";
+                status.style.display = "block";
                 return;
             }
 
-            const btn = form.querySelector('button');
-            btn.disabled = true; btn.textContent = "Отправка...";
+            status.style.display = "block";
+            status.className = "form__status";
+            status.textContent = "Идет отправка...";
 
-            await new Promise(r => setTimeout(r, 1500)); // Имитация AJAX
-            
-            messageEl.textContent = "Успешно отправлено!";
-            messageEl.className = "form-message success";
-            form.reset();
-            btn.disabled = false; btn.innerHTML = 'Отправить запрос <i data-lucide="send"></i>';
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        });
-    };
-
-    // --- 7. Cookie Popup ---
-    const initCookiePopup = () => {
-        const popup = document.getElementById('cookie-popup');
-        const acceptBtn = document.getElementById('cookie-accept');
-        if (!localStorage.getItem('cookies_accepted')) {
-            setTimeout(() => popup?.classList.add('cookie-popup--active'), 2000);
-        }
-        acceptBtn?.addEventListener('click', () => {
-            localStorage.setItem('cookies_accepted', 'true');
-            popup?.classList.remove('cookie-popup--active');
-        });
-    };
-
-    // --- Запуск ---
-    initHeroScene();
-    initStrategyMorph();
-    initContactForm();
-    initCookiePopup();
-    if (typeof Swiper !== 'undefined') {
-        new Swiper('.insights-slider', {
-            slidesPerView: 1, spaceBetween: 30, loop: true,
-            navigation: { nextEl: '.swiper-button-next-custom', prevEl: '.swiper-button-prev-custom' },
-            breakpoints: { 768: { slidesPerView: 2 }, 1024: { slidesPerView: 3 } }
+            setTimeout(() => {
+                status.textContent = "Grazie! Сообщение успешно отправлено.";
+                status.className = "form__status success";
+                feedbackForm.reset();
+            }, 1500);
         });
     }
 });
